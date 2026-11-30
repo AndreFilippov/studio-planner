@@ -108,7 +108,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {CSS2DRenderer, CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 
-const W = 4.63, L = 5.21, H = 3.0, WALL = 0.25, KEY = 'mamonovo-planner-v12';
+const W = 4.63, L = 5.21, H = 3.0, WALL = 0.25, KEY = 'mamonovo-planner-v13';
 const PX = x => x - W/2, PZ = y => L/2 - y;
 const $ = id => document.getElementById(id);
 
@@ -121,7 +121,6 @@ const DEFAULT_ITEMS = [
   I('chair1','Стул у окна','chair',1.20,4.40,.54,.52,.80,180),
   I('radiator','Чугунный радиатор','radiator',3.35,5.13,.80,.14,.55,0,.10),
   I('sofabed','Шкаф-диван-кровать 140×200','sofabed',.45,3.50,2.10,.90,3.00,90),
-  I('table','Столик','table',2.08,3.35,.50,.50,.50),
   I('desk','Письменный стол','desk',.25,1.65,1.30,.50,.76,90),
   I('chair3','Рабочее кресло','chair',.75,1.65,.54,.52,.80,270),
   I('secretaire','Секретер с витриной','secretaire',.46,.21,.90,.42,2.00,180),
@@ -137,7 +136,7 @@ const DEFAULT_ITEMS = [
   I('dw','Посудомойка 45','dishwasher',4.33,3.425,.57,.60,.90,270),
   I('hob','Плита + духовка','hob',4.33,4.47,.60,.60,.90,270),
   I('k3','Тумба с ящиками','cabinet',4.33,3.94,.46,.60,.90,270),
-  I('k4','Открытый угол','bookcase',4.33,4.99,.44,.60,.90,270),
+  I('k4','Тумба у окна','cabinet',4.33,4.99,.44,.60,.90,270),
   I('hood','Вытяжка','hood',4.455,4.47,.60,.35,.90,270,1.60),
   I('nichewall','Шкафы над нишей','nichewall',3.97,2.715,1.32,.35,1.45,180,1.55),
   I('wm','Стиральная машина в шкафу','washer',2.75,2.08,.60,.60,.85,270),
