@@ -29,6 +29,9 @@ label.check{display:flex;gap:7px;align-items:center;margin:3px 0;cursor:pointer}
 .lbl{font-size:11px;background:rgba(255,252,245,.88);border:1px solid #cbbfae;border-radius:3px;padding:0 4px;white-space:nowrap;pointer-events:none}
 .lbl.dim{background:var(--ink);color:#fff;border:0}
 #err{position:absolute;inset:60px 20px auto;color:var(--bad)}
+#pad{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:grid;grid-template-columns:repeat(3,56px);grid-auto-rows:48px;gap:6px;z-index:6}
+#pad[hidden]{display:none}
+#pad button{font-size:20px;opacity:.85;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 @media(max-width:760px){#app{flex-direction:column}#side{width:100%;height:42%;border-left:0;border-top:1px solid var(--line)}#view{min-height:0}}
 </style>
 </head>
@@ -37,13 +40,17 @@ label.check{display:flex;gap:7px;align-items:center;margin:3px 0;cursor:pointer}
   <div id="view">
     <div id="views"></div>
     <div id="err"></div>
+    <div id="pad" hidden>
+      <span></span><button data-k="f" aria-label="Вперёд">▲</button><span></span>
+      <button data-k="tl" aria-label="Повернуть влево">⟲</button><button data-k="b" aria-label="Назад">▼</button><button data-k="tr" aria-label="Повернуть вправо">⟳</button>
+    </div>
   </div>
   <aside id="side">
     <h1>Студия в Altbau</h1>
     <div class="muted">4,63 × 5,21 м · 24,1 м² · потолок 3,0 м</div>
 
     <h2>Выбранный предмет</h2>
-    <div id="selName" class="muted">Нажмите на мебель и перетащите мышью</div>
+    <div id="selName" class="muted">Нажмите на мебель, чтобы увидеть размеры</div>
     <div id="selBox" hidden>
       <div class="grid">
         <label>Ширина, см<input id="iw" type="number" step="5" min="10" max="460"></label>
@@ -61,6 +68,9 @@ label.check{display:flex;gap:7px;align-items:center;margin:3px 0;cursor:pointer}
 
     <h2>Проверка</h2>
     <div id="warn"></div>
+
+    <h2>Управление</h2>
+    <label class="check"><input type="checkbox" id="cMove">Перемещать вещи</label>
 
     <h2>Показать</h2>
     <label class="check"><input type="checkbox" id="cLabels" checked>Подписи</label>
@@ -85,7 +95,7 @@ label.check{display:flex;gap:7px;align-items:center;margin:3px 0;cursor:pointer}
       <button id="reset">Сбросить</button>
       <input id="file" type="file" accept=".json" hidden>
     </div>
-    <p class="muted">Мышь: левая — вращать/тащить, правая — сдвигать вид, колесо — масштаб. Стрелки двигают выбранное на 1 см (с Shift на 10 см). X — вправо, Y — от входа к окнам.</p>
+    <p class="muted">Вид: левая кнопка или один палец — вращать, правая или два пальца — сдвигать, колесо или щипок — масштаб. При включённом перемещении вещи можно тащить, а стрелки двигают выбранное на 1 см (с Shift на 10 см). Прогулка: стрелки или WASD, осмотр — потянуть картинку, Esc — выход. X — вправо, Y — от входа к окнам.</p>
   </aside>
 </div>
 
@@ -98,7 +108,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {CSS2DRenderer, CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 
-const W = 4.63, L = 5.21, H = 3.0, WALL = 0.25, KEY = 'mamonovo-planner-v11';
+const W = 4.63, L = 5.21, H = 3.0, WALL = 0.25, KEY = 'mamonovo-planner-v12';
 const PX = x => x - W/2, PZ = y => L/2 - y;
 const $ = id => document.getElementById(id);
 
@@ -106,9 +116,9 @@ const $ = id => document.getElementById(id);
 const I = (id,name,type,x,y,w,d,h,rot=0,z=0,extra={}) => ({id,name,type,x,y,w,d,h,rot,z,...extra});
 const DEFAULT_ITEMS = [
   I('rug','Восточный ковёр','rug',1.95,3.35,1.6,2.1,.01,0,0),
-  I('wardrobe','Шкаф у окна (дверцы вбок)','wardrobe',.30,4.90,.62,.60,3.00,90),
-  I('windesk','Рабочий стол у окна','windesk',2.25,4.91,1.20,.60,.80),
-  I('chair1','Стул у окна','chair',2.05,4.40,.54,.52,.80,180),
+  I('wardrobe','Шкаф у окна: дверцы над столом, полки снизу','sidewardrobe',.30,4.90,.62,.60,3.00,90),
+  I('windesk','Рабочий стол у окна','windesk',1.30,4.91,1.40,.60,.80),
+  I('chair1','Стул у окна','chair',1.20,4.40,.54,.52,.80,180),
   I('radiator','Чугунный радиатор','radiator',3.35,5.13,.80,.14,.55,0,.10),
   I('sofabed','Шкаф-диван-кровать 140×200','sofabed',.45,3.50,2.10,.90,3.00,90),
   I('table','Столик','table',2.08,3.35,.50,.50,.50),
@@ -157,12 +167,13 @@ const PARTS = [
 const SWINGS = [
   {name:'входной двери', r:()=>[S.open.dx0,S.open.dx1,0,S.open.dx1-S.open.dx0]},
   {name:'двери санузла', r:()=>[1.74,2.40,.92,1.60]},
-  {name:'дверец шкафа у окна', r:()=>[.60,.92,4.59,L]},
+  /* дверцы шкафа открываются только выше столешницы, поэтому стол и стул им не мешают */
+  {name:'дверец шкафа у окна', r:()=>[.60,.92,4.59,L], z0:.86},
 ];
 const COLORS = {'Серо-голубой':'#9fb2b6','Шалфей':'#a7ae93','Тёплый крем':'#e3d6bc','Терракота':'#b9785c','Бутылочный':'#53695c'};
 const defaults = () => ({items:structuredClone(DEFAULT_ITEMS),color:'#9fb2b6',
   open:{w1a:1.0,w1b:1.9,w2a:2.9,w2b:3.8,sill:.80,top:2.6,dx0:1.1,dx1:1.98},
-  show:{cLabels:true,cDims:true,cSofa:false,cScreen:true,cDoors:true,cLow:false,cEmpty:false,cBoiler:false}});
+  show:{cLabels:true,cDims:true,cSofa:false,cScreen:true,cDoors:true,cLow:false,cEmpty:false,cBoiler:false,cMove:false}});
 
 const valid = d => d && Array.isArray(d.items) && d.open && d.show;
 let S = defaults();
@@ -265,13 +276,23 @@ const BUILD = {
     g.add(new THREE.Mesh(new THREE.TubeGeometry(hose,40,.007,8),mat.metal));
   },
   wardrobe(g,{w,d,h}){box(g,w,h-.14,d-.02,mat.wood,0,.08,-.01);const mid=h>2.6?h-.70:h-.1;fronts(g,w,d-.02,.1,mid-.1,2,mat.wood2);if(h>2.6)fronts(g,w,d-.02,mid,h-.08-mid,2,mat.wood2);box(g,w+.04,.06,d+.02,mat.dark,0,h-.06,0);box(g,w,.08,d-.04,mat.dark,0,0,-.02)},
+  sidewardrobe(g,{w,d,h}){
+    const lo=S.open.sill+SILL, mid=h-.70, t=.025;
+    box(g,w,.08,d-.04,mat.dark,0,0,-.02);
+    box(g,w,lo-.08,.015,mat.dark,0,.08,-d/2+.008);
+    for(const x of[-w/2+t/2,w/2-t/2])box(g,t,lo-.08,d-.01,mat.wood,x,.08);
+    const step=(lo-.08-t)/2;
+    for(let i=0;i<=2;i++){const y=.08+i*step;box(g,w-2*t,t,d-.02,mat.wood2,0,y);if(i<2)books(g,(w-.14)*(i?.6:.9),y+t,d/2-.14,i*4+3)}
+    box(g,w,h-lo,d-.02,mat.wood,0,lo,-.01);
+    fronts(g,w,d-.02,lo,mid-lo,2,mat.wood2);fronts(g,w,d-.02,mid,h-.08-mid,2,mat.wood2);
+    box(g,w+.04,.06,d+.02,mat.dark,0,h-.06,0);
+  },
   windesk(g,{w,d,h}){
     box(g,w,.045,d,mat.wood2,0,h-.045,0);
-    /* одно место: тумба справа, ножка слева, лампа у левого края */
+    /* одно место: левый край крепится к боку шкафа (без ножки, чтобы не загораживать полки), тумба и лампа справа */
     const px=w/2-.22; box(g,.44,h-.05,d-.12,mat.wood,px,0,-.02);
     for(let i=0;i<3;i++){box(g,.40,.19,.015,mat.wood2,px,.08+i*.21,d/2-.08);box(g,.09,.015,.02,mat.brass,px,.17+i*.21,d/2-.065)}
-    box(g,.05,h-.05,.05,mat.wood,-w/2+.04,0,d/2-.06);
-    const x=-w/2+.15;cyl(g,.07,.02,mat.black,x,h,-.12);cyl(g,.012,.24,mat.brass,x,h,-.12);
+    const x=w/2-.16;cyl(g,.07,.02,mat.black,x,h,-.12);cyl(g,.012,.24,mat.brass,x,h,-.12);
     const s=new THREE.Mesh(new THREE.SphereGeometry(.09,24,16),mat.lamp);s.position.set(x,h+.32,-.12);g.add(s);
   },
   chair(g,{w,d,h}){
@@ -340,10 +361,11 @@ const BUILD = {
     if(!door){pane(g,-w/2,w/2,0,h,d);return}
     const [a,b]=door, top=2.20;
     pane(g,-w/2,a,0,h,d);pane(g,b,w/2,0,h,d);pane(g,a,b,top,h,d);
-    /* раздвижное полотно снаружи, на верхней направляющей */
-    pane(g,a-.03,b+.03,.01,top,.025,.035);
+    /* раздвижное полотно снаружи, на верхней направляющей; на прогулке отодвинуто */
+    const open=walking?b-a:0;
+    pane(g,a-.03+open,b+.03+open,.01,top,.025,.035);
     box(g,(b-a)*2+.06,.05,.05,mat.frame,(a+b)/2+(b-a)/2,top,.035);
-    box(g,.02,.35,.025,mat.brass,a+.07,.85,.065);
+    box(g,.02,.35,.025,mat.brass,a+.07+open,.85,.065);
   },
   ledge(g,{w,d,h}){box(g,w,h-.02,d,mat.white);box(g,w,.02,d+.006,mat.stone,0,h-.02)},
   tall(g,{w,d,h}){box(g,w,h-.02,d-.025,mat.sage,0,.02,-.0125)},
@@ -411,7 +433,7 @@ function mirrorDoors(g,doors){
 }
 
 /* ---------- комната ---------- */
-let room = new THREE.Group(), walls = [], dimObjs = [];
+let room = new THREE.Group(), walls = [], dimObjs = [], walking = false;
 scene.add(room);
 function label(text,x,y,z,cls='lbl'){const e=document.createElement('div');e.className=cls;e.textContent=text;const o=new CSS2DObject(e);o.position.set(x,y,z);return o}
 function disposeTree(o){o.traverse(c=>{if(c.isReflector)c.dispose();else c.geometry?.dispose();if(c.isCSS2DObject)c.element.remove()})}
@@ -467,7 +489,7 @@ function buildRoom(){
   /* картины на левой стене */
   if(!empty)for(const [y,z,w,h] of[[1.0,1.35,.42,.5],[1.5,1.5,.3,.36],[3.2,1.45,.6,.45],[3.95,1.55,.35,.45]]){slab(left,0,.02,y-w/2,y+w/2,z,z+h,mat.dark);slab(left,.02,.024,y-w/2+.04,y+w/2-.04,z+.04,z+h-.04,mat.cream)}
   /* перегородки и дверь санузла */
-  const low=S.show.cLow;
+  const low=S.show.cLow&&!walking;
   const cutZ=z=>low?Math.min(z,1.1):z;
   /* без мебели остаются только перегородки, корпуса шкафов ('cab') скрыты */
   for(const [x0,x1,y0,y1,z0,z1,m] of PARTS){
@@ -487,9 +509,14 @@ function buildRoom(){
   for(const [y0,y1] of[[.01,.46],[.46,.91],[.92,1.62],[1.62,2.08],[2.08,2.54]])slab(room,FACE-.02,FACE,y0+.004,y1-.004,H-.70,cutZ(H-.02),mat.sage);
   /* фасад входной группы: высокие дверцы с арочными зеркалами; ручка ky — у какого края */
   const doors=[[.01,.46,1],[.46,.91,0]];
-  if(S.show.cDoors)doors.push([.92,1.62,0],[1.62,2.08,1],[2.08,2.54,0]);
+  /* на прогулке дверь в санузел открыта */
+  if(S.show.cDoors){doors.push([1.62,2.08,1],[2.08,2.54,0]);if(!walking)doors.push([.92,1.62,0])}
   if(low)for(const [y0,y1] of doors)slab(room,FACE-.02,FACE,y0+.004,y1-.004,.02,1.1,mat.sage);
   else mirrorDoors(room,doors);
+  }
+  if(walking){
+    const c=new THREE.Mesh(new THREE.PlaneGeometry(W,L),new THREE.MeshBasicMaterial({color:'#e9e3d8'}));
+    c.rotation.x=Math.PI/2;c.position.y=H;room.add(c);
   }
   /* дуги открывания */
   const arc=(cx,cy,r,a0,a1)=>{const pts=[];for(let i=0;i<=24;i++){const a=a0+(a1-a0)*i/24;pts.push(new THREE.Vector3(PX(cx+r*Math.cos(a)),.02,PZ(cy+r*Math.sin(a))))}room.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:'#f3e4c0'})))};
@@ -506,8 +533,10 @@ const furn = new THREE.Group(); scene.add(furn);
 let meshes = new Map(), selected = null;
 const outline = new THREE.Box3Helper(new THREE.Box3(),'#e0a100'); scene.add(outline);
 const hidden = it => it.removed || (it.type==='screen'&&!S.show.cScreen) || (S.show.cEmpty&&!['screen','radiator'].includes(it.type)) || (it.type==='boiler'&&!S.show.cBoiler);
+/* при опущенной кровати стул у окна задвинут под стол */
+const posY=it=>it.id==='chair1'&&S.show.cSofa&&S.items.some(i=>i.type==='sofabed'&&!i.removed)?Math.max(it.y,4.81):it.y;
 function footprint(it){
-  let {x,y,w,d,rot}=it;
+  let {x,w,d,rot}=it, y=posY(it);
   const ext=S.show.cSofa&&EXT[it.type];
   if(ext){const a=rot*Math.PI/180;x+=Math.sin(a)*ext/2;y-=Math.cos(a)*ext/2;d+=ext}
   const swap=rot%180!==0, sx=swap?d:w, sy=swap?w:d;
@@ -519,7 +548,8 @@ function buildItem(it){
   if(!['rug','hood'].includes(it.type)){const l=label(it.name,0,Math.min(it.h,1.25)+.12,0);l.userData.isName=true;g.add(l)}
   furn.add(g);meshes.set(it.id,g);place(it);
 }
-function place(it){const g=meshes.get(it.id);g.position.set(PX(it.x),it.z,PZ(it.y));g.rotation.y=it.rot*Math.PI/180;g.visible=!hidden(it)}
+function place(it){const g=meshes.get(it.id);g.position.set(PX(it.x),it.z,PZ(posY(it)));g.rotation.y=it.rot*Math.PI/180;g.visible=!hidden(it)}
+function fitWardrobe(){S.items.filter(i=>i.type==='sidewardrobe').forEach(buildItem)}
 function buildAll(){for(const g of meshes.values()){disposeTree(g);furn.remove(g)}meshes=new Map();S.items.forEach(buildItem)}
 
 /* ---------- проверка пересечений ---------- */
@@ -533,7 +563,7 @@ function check(){
     const fa=footprint(a);
     if(fa[0]<-.006||fa[1]>W+.006||fa[2]<-.006||fa[3]>L+.006)out.add(`${a.name}: выходит за стену`);
     if(PARTS.some(p=>hit(fa,p)&&zHit(...zr(a),p[4],p[5])))out.add(`${a.name}: врезается в перегородку`);
-    if(a.z<2)for(const s of SWINGS)if(hit(fa,s.r(),.03))out.add(`${a.name}: мешает открыванию ${s.name}`);
+    if(a.z<2)for(const s of SWINGS)if(a.z+a.h>(s.z0||0)&&hit(fa,s.r(),.03))out.add(`${a.name}: мешает открыванию ${s.name}`);
     for(const b of list.slice(i+1)){
       if((a.type==='chair'&&TUCK.includes(b.type))||(b.type==='chair'&&TUCK.includes(a.type)))continue;
       /* радиатор под столешницей — это нормально, пока он ниже неё */
@@ -550,7 +580,8 @@ const cur=()=>S.items.find(i=>i.id===selected);
 function refresh(){
   const it=cur(), on=it&&!hidden(it);
   $('selBox').hidden=!on;outline.visible=!!on;
-  $('selName').textContent=on?it.name:'Нажмите на мебель и перетащите мышью';
+  $('selName').textContent=on?it.name:S.show.cMove?'Нажмите на мебель и перетащите':'Нажмите на мебель, чтобы увидеть размеры';
+  for(const id of['iw','id','ih','ix','iy','rot','del'])$(id).disabled=!S.show.cMove;
   if(on){
     for(const [id,k] of[['iw','w'],['id','d'],['ih','h'],['ix','x'],['iy','y']])if(document.activeElement!==$(id))$(id).value=Math.round(it[k]*100);
     const f=footprint(it),c=v=>Math.round(v*100);
@@ -571,7 +602,7 @@ for(const [id,k] of[['iw','w'],['id','d'],['ih','h'],['ix','x'],['iy','y']])$(id
   if(k==='x'||k==='y')move(it,k==='x'?v:it.x,k==='y'?v:it.y);
   else{it[k]=Math.min(+e.target.max/100,Math.max(+e.target.min/100,v));
     /* высота стола у окна и подоконника всегда совпадает */
-    if(it.type==='windesk'&&k==='h'){it.h=Math.min(1.1,Math.max(.7,it.h));S.open.sill=it.h;buildRoom();syncUI()}
+    if(it.type==='windesk'&&k==='h'){it.h=Math.min(1.1,Math.max(.7,it.h));S.open.sill=it.h;buildRoom();syncUI();fitWardrobe()}
     buildItem(it)}
   e.target.blur();commit();
 };
@@ -579,7 +610,7 @@ function rotate(){const it=cur();if(!it)return;it.rot=(it.rot+90)%360;move(it,it
 function remove(){const it=cur();if(!it)return;it.removed=true;place(it);selected=null;commit()}
 $('rot').onclick=rotate;$('del').onclick=remove;
 addEventListener('keydown',e=>{
-  if(/INPUT|SELECT/.test(e.target.tagName))return;
+  if(walking||!S.show.cMove||/INPUT|SELECT/.test(e.target.tagName))return;
   const it=cur();if(!it)return;
   if(e.code==='KeyR')rotate();else if(e.key==='Delete')remove();
   else if(e.key.startsWith('Arrow')){e.preventDefault();const s=e.shiftKey?.1:.01;move(it,it.x+({ArrowLeft:-s,ArrowRight:s}[e.key]||0),it.y+({ArrowUp:s,ArrowDown:-s}[e.key]||0));commit()}
@@ -589,14 +620,15 @@ let drag=null, down=null;
 function aim(e){const r=renderer.domElement.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mouse,camera)}
 const shown=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
 renderer.domElement.addEventListener('pointerdown',e=>{
-  if(e.button!==0)return;aim(e);down=[e.clientX,e.clientY];
+  if(walking||e.button!==0)return;aim(e);down=[e.clientX,e.clientY];
   const hits=ray.intersectObjects([furn,room],true).filter(h=>h.object.isMesh&&shown(h.object)&&!h.object.material.transparent);
   if(!hits.length)return;
   let o=hits[0].object;while(o&&!o.userData.id)o=o.parent;
   if(!o)return;
   const it=S.items.find(i=>i.id===o.userData.id);
-  /* ковёр тащим только если он уже выбран щелчком, чтобы не мешал вращать вид */
-  if(it.type==='rug'&&selected!==it.id){down.push(it.id);return}
+  /* перемещение выключено: касание только выбирает, а движение пальцем крутит вид.
+     ковёр тащим только если он уже выбран, чтобы не мешал вращать вид */
+  if(!S.show.cMove||(it.type==='rug'&&selected!==it.id)){down.push(it.id);return}
   selected=it.id;plane.constant=-hits[0].point.y;
   drag={it,dx:it.x-(hits[0].point.x+W/2),dy:it.y-(L/2-hits[0].point.z),moved:false};
   controls.enabled=false;renderer.domElement.setPointerCapture(e.pointerId);refresh();
@@ -614,7 +646,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
 });
 function end(e){
   if(drag){drag=null;controls.enabled=true;persist()}
-  else if(down&&e.type==='pointerup'&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<4){selected=down[2]||null;refresh()}
+  else if(down&&e.type==='pointerup'&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<8){selected=down[2]||null;refresh()}
   down=null;
 }
 renderer.domElement.addEventListener('pointerup',end);renderer.domElement.addEventListener('pointercancel',end);
@@ -634,6 +666,7 @@ const VIEWS={
 };
 let inside=false;
 function setView(n){
+  stopWalk();
   const [p,t,fov]=VIEWS[n];camera.position.copy(p);controls.target.copy(t);camera.fov=fov;
   /* на узком экране отъезжаем, чтобы комната помещалась */
   if(camera.aspect<1&&(n==='3D'||n==='План'))camera.position.sub(t).multiplyScalar(1/camera.aspect).add(t);
@@ -643,6 +676,76 @@ function setView(n){
 for(const n in VIEWS){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{
   if(n==='Санузел'&&!S.show.cLow){S.show.cLow=true;$('cLow').checked=true;buildRoom();persist()}
   setView(n)};$('views').appendChild(b)}
+
+/* ---------- прогулка ---------- */
+const EYE=1.6, BODY=.15, keys=new Set(), man={x:1.75,y:.45,yaw:0,pitch:-.08};
+const walkBtn=document.createElement('button');walkBtn.textContent='Прогулка';$('views').appendChild(walkBtn);
+/* во что нельзя войти: прямоугольники плана. Стулья не мешают, раздвижная дверь открыта */
+function obstacles(){
+  const list=[];
+  for(const [x0,x1,y0,y1,z0,,m] of PARTS)if(z0<1.7&&!(m==='cab'&&S.show.cEmpty)&&!(m==='boiler'&&S.show.cBoiler))list.push([x0,x1,y0,y1]);
+  const dw=S.open.dx1-S.open.dx0;list.push([S.open.dx1,S.open.dx1+.045,0,dw]);
+  if(S.show.cDoors&&!S.show.cEmpty)list.push([FACE-.02,FACE,1.62,2.54]);
+  for(const it of S.items){
+    if(hidden(it)||['rug','chair'].includes(it.type)||it.z>=1.7||it.z+it.h<.3)continue;
+    const f=footprint(it);
+    if(it.type==='screen'&&it.door){
+      const k=it.rot%180?2:0, c=k?it.y:it.x, one=[...f], two=[...f];
+      one[k+1]=c+it.door[0];two[k]=c+it.door[1];list.push(one,two);
+    }else list.push(f);
+  }
+  return list;
+}
+const free=(x,y,list)=>x>=BODY&&x<=W-BODY&&y>=BODY&&y<=L-BODY&&!list.some(([a,b,c,d])=>Math.hypot(x-Math.max(a,Math.min(b,x)),y-Math.max(c,Math.min(d,y)))<BODY);
+function walkStep(dt){
+  const on=k=>keys.has(k)?1:0;
+  man.yaw+=(on('tl')-on('tr'))*1.8*dt;
+  const f=on('f')-on('b'), r=on('sr')-on('sl');
+  if(f||r){
+    const sin=Math.sin(man.yaw), cos=Math.cos(man.yaw), v=1.3*dt/Math.hypot(f,r);
+    const nx=man.x+(-sin*f+cos*r)*v, ny=man.y+(cos*f+sin*r)*v, list=obstacles();
+    /* если уже стоим внутри предмета (его только что поставили сюда), даём выйти */
+    const stuck=!free(man.x,man.y,list);
+    if(stuck||free(nx,man.y,list))man.x=Math.max(BODY,Math.min(W-BODY,nx));
+    if(stuck||free(man.x,ny,list))man.y=Math.max(BODY,Math.min(L-BODY,ny));
+  }
+  camera.position.set(PX(man.x),EYE,PZ(man.y));camera.rotation.set(man.pitch,man.yaw,0,'YXZ');
+}
+function redraw(){buildRoom();buildAll();refresh()}
+function startWalk(){
+  if(walking)return;
+  walking=true;controls.enabled=false;selected=null;drag=down=null;
+  Object.assign(man,{x:1.75,y:.45,yaw:0,pitch:-.08});
+  camera.fov=camera.aspect<1?82:72;camera.updateProjectionMatrix();
+  [...$('views').children].forEach(b=>b.classList.toggle('on',b===walkBtn));
+  $('pad').hidden=false;walkBtn.blur();redraw();
+}
+function stopWalk(){
+  if(!walking)return;
+  walking=false;controls.enabled=true;keys.clear();look=null;$('pad').hidden=true;redraw();
+}
+walkBtn.onclick=()=>walking?setView('3D'):startWalk();
+const KEYMAP={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',ArrowLeft:'tl',ArrowRight:'tr',KeyA:'sl',KeyD:'sr'};
+addEventListener('keydown',e=>{
+  if(!walking||(e.target.tagName==='INPUT'&&e.target.type!=='checkbox'))return;
+  if(e.key==='Escape')setView('3D');
+  else if(KEYMAP[e.code]){e.preventDefault();keys.add(KEYMAP[e.code])}
+});
+addEventListener('keyup',e=>keys.delete(KEYMAP[e.code]));
+addEventListener('blur',()=>keys.clear());
+for(const b of $('pad').querySelectorAll('button')){
+  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.k)};
+  b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(b.dataset.k);
+  b.oncontextmenu=e=>e.preventDefault();
+}
+let look=null;
+renderer.domElement.addEventListener('pointerdown',e=>{if(!walking)return;look={id:e.pointerId,x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{
+  if(!walking||!look||look.id!==e.pointerId)return;
+  man.yaw+=(e.clientX-look.x)*.005;man.pitch=Math.max(-1.2,Math.min(1.2,man.pitch+(e.clientY-look.y)*.005));
+  look.x=e.clientX;look.y=e.clientY;
+});
+for(const type of['pointerup','pointercancel'])renderer.domElement.addEventListener(type,()=>look=null);
 
 /* ---------- панель ---------- */
 function syncUI(){
@@ -664,7 +767,7 @@ for(const [k,n] of Object.entries(OPEN_FIELDS)){
   i.onchange=()=>{
     const o={...S.open,[k]:parseFloat(i.value)/100};
     const ok=0<o.w1a&&o.w1a<o.w1b&&o.w1b<o.w2a&&o.w2a<o.w2b&&o.w2b<W&&0<o.sill&&o.sill<o.top-.2&&o.top<H&&0<o.dx0&&o.dx0<o.dx1-.4&&o.dx1<=FACE;
-    if(ok){S.open=o;const t=S.items.find(i=>i.type==='windesk');if(t){t.h=o.sill;buildItem(t)}buildRoom();commit()}else syncUI();
+    if(ok){S.open=o;const t=S.items.find(i=>i.type==='windesk');if(t){t.h=o.sill;buildItem(t)}fitWardrobe();buildRoom();commit()}else syncUI();
   };
 }
 $('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='studio-variant.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
@@ -675,14 +778,17 @@ $('file').onchange=async e=>{
   e.target.value='';
 };
 $('reset').onclick=()=>{if(confirm('Вернуть исходную расстановку?')){S=defaults();all()}};
-function all(){selected=null;syncUI();buildRoom();buildAll();commit()}
+/* перемещение после открытия или загрузки всегда выключено */
+function all(){S.show={...defaults().show,...S.show,cMove:false};selected=null;syncUI();buildRoom();buildAll();commit()}
 
 /* ---------- цикл ---------- */
 function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);labels.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(view);
 resize();all();setView('3D');
+const clock=new THREE.Clock();
 renderer.setAnimationLoop(()=>{
-  controls.update();
+  const dt=Math.min(clock.getDelta(),.05);
+  if(walking)walkStep(dt);else controls.update();
   for(const w of walls)w.g.visible=!w.test(camera.position);
   /* на уровне глаз подписи просвечивали бы сквозь стены — прячем */
   const c0=camera.position, eye=c0.y<H&&Math.abs(c0.x)<W/2&&Math.abs(c0.z)<L/2;
