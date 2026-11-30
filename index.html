@@ -42,12 +42,6 @@ label.check{display:flex;gap:7px;align-items:center;margin:3px 0;cursor:pointer}
     <h1>Студия в Altbau</h1>
     <div class="muted">4,63 × 5,21 м · 24,1 м² · потолок 3,0 м</div>
 
-    <h2>Вариант планировки</h2>
-    <div class="row" id="variants"></div>
-    <p id="vAbout" style="margin:8px 0 4px"></p>
-    <div style="color:#3d6b3a"><b>Плюсы:</b> <span id="vPlus"></span></div>
-    <div style="color:var(--bad)"><b>Минусы:</b> <span id="vMinus"></span></div>
-
     <h2>Выбранный предмет</h2>
     <div id="selName" class="muted">Нажмите на мебель и перетащите мышью</div>
     <div id="selBox" hidden>
@@ -104,7 +98,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {CSS2DRenderer, CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 
-const W = 4.63, L = 5.21, H = 3.0, WALL = 0.25, KEY = 'mamonovo-planner-v8';
+const W = 4.63, L = 5.21, H = 3.0, WALL = 0.25, KEY = 'mamonovo-planner-v10';
 const PX = x => x - W/2, PZ = y => L/2 - y;
 const $ = id => document.getElementById(id);
 
@@ -114,27 +108,28 @@ const DEFAULT_ITEMS = [
   I('rug','Восточный ковёр','rug',1.95,3.35,1.6,2.1,.01,0,0),
   I('wardrobe','Шкаф у окна','wardrobe',.49,4.91,.98,.60,3.00),
   I('windesk','Стол-подоконник из дерева','windesk',2.505,4.91,3.05,.60,.80),
-  I('chair1','Стул у окна 1','chair',1.75,4.40,.54,.52,.80,180),
-  I('chair2','Стул у окна 2','chair',3.10,4.40,.54,.52,.80,180),
+  I('chair1','Стул у окна','chair',2.05,4.40,.54,.52,.80,180),
   I('radiator','Чугунный радиатор','radiator',3.35,5.13,.80,.14,.55,0,.10),
-  I('sofa','Диван-кровать','sofa',.475,3.42,1.95,.95,.85,90),
-  I('table','Столик','table',1.75,3.35,.50,.50,.50),
-  I('desk','Письменный стол','desk',.25,.70,1.30,.50,.76,90),
-  I('chair3','Рабочее кресло','chair',.70,.70,.54,.52,.80,270),
-  I('secretaire','Секретер с витриной','secretaire',.46,2.17,.90,.42,2.00,0),
-  I('screen','Стена кабинета с раздвижной дверью','screen',1.08,1.215,2.43,.04,3.00,90,0,{door:[-.065,.685]}),
-  I('screen2','Стена кабинета у дивана','screen',.53,2.41,1.06,.04,3.00),
+  I('sofabed','Шкаф-диван-кровать 140×200','sofabed',.45,3.50,2.10,.90,3.00,90),
+  I('table','Столик','table',2.08,3.35,.50,.50,.50),
+  I('desk','Письменный стол','desk',.25,1.65,1.30,.50,.76,90),
+  I('chair3','Рабочее кресло','chair',.75,1.65,.54,.52,.80,270),
+  I('secretaire','Секретер с витриной','secretaire',.46,.21,.90,.42,2.00,180),
+  I('screen','Стена кабинета у входа','screen',1.08,.465,.93,.04,3.00,90),
+  I('screen3','Уступ стены кабинета','screen',1.215,.95,.31,.04,3.00),
+  I('screen4','Стена кабинета с раздвижной дверью','screen',1.35,1.70,1.46,.04,3.00,90,0,{door:[-.30,.45]}),
+  I('screen2','Стена кабинета у дивана','screen',.665,2.41,1.33,.04,3.00),
   I('hall','Шкаф прихожей','tall',2.865,.44,.88,.93,3.00,270),
   I('endshelf','Открытые полки','endshelf',2.55,2.84,.60,.30,3.00,270),
   I('fridge','Холодильник в шкафу','fridge',3.01,2.84,.60,.60,3.00,180),
   I('sink','Мойка','sink',3.62,2.84,.60,.60,.90,180),
   I('k2','Угловой модуль','cabinet',4.275,2.84,.71,.60,.90,180),
   I('dw','Посудомойка 45','dishwasher',4.33,3.425,.57,.60,.90,270),
-  I('hob','Плита + духовка','hob',4.33,4.01,.60,.60,.90,270),
-  I('k3','Тумба с ящиками','cabinet',4.33,4.54,.46,.60,.90,270),
+  I('hob','Плита + духовка','hob',4.33,4.47,.60,.60,.90,270),
+  I('k3','Тумба с ящиками','cabinet',4.33,3.94,.46,.60,.90,270),
   I('k4','Открытый угол','bookcase',4.33,4.99,.44,.60,.90,270),
-  I('hood','Вытяжка','hood',4.455,4.01,.60,.35,.90,270,1.60),
-  I('nichewall','Шкафы над нишей','nichewall',3.97,2.84,1.32,.60,1.45,180,1.55),
+  I('hood','Вытяжка','hood',4.455,4.47,.60,.35,.90,270,1.60),
+  I('nichewall','Шкафы над нишей','nichewall',3.97,2.715,1.32,.35,1.45,180,1.55),
   I('wm','Стиральная машина в шкафу','washer',2.75,2.08,.60,.60,.85,270),
   I('bath','Ванна 150×70','bath',3.865,1.93,1.50,.70,.60),
   I('ledge','Полка-стенка за ванной','ledge',3.865,2.36,1.50,.16,.92),
@@ -164,71 +159,14 @@ const SWINGS = [
   {name:'двери санузла', r:()=>[1.74,2.40,.92,1.60]},
 ];
 const COLORS = {'Серо-голубой':'#9fb2b6','Шалфей':'#a7ae93','Тёплый крем':'#e3d6bc','Терракота':'#b9785c','Бутылочный':'#53695c'};
-/* ---------- варианты: санузел, шкаф у входа и окна общие, отличаются зоны, кухня и цвета ---------- */
-const derive = (patch={},remove=[],add=[]) => DEFAULT_ITEMS.filter(i=>!remove.includes(i.id)).map(i=>({...i,...patch[i.id]})).concat(add);
-/* удобная кухня: тумба между посудомойкой и плитой, неглубокие шкафы над мойкой */
-const KITCHEN = {k3:{y:3.94},hob:{y:4.47},hood:{y:4.47},nichewall:{d:.35,y:2.715}};
-const BASE_THEME = {front:'#7f8b76',tall:'#a8c3d1',base:'#4f6255'};
-const VARIANTS = {
-  base:{name:'Ваш вариант',color:'#9fb2b6',theme:BASE_THEME,
-    about:'Планировка по вашим правкам: закрытый стеклянный кабинет и шкаф-диван-кровать 140×200.',
-    plus:'Днём диван и антресоли до потолка, ночью полноценная кровать.',
-    minus:'В кабинете 56 см от стола до стекла; при опущенной кровати проход 65 см; между посудомойкой и плитой нет столешницы.',
-    items:()=>derive({chair1:{x:2.05},table:{x:2.08}},['sofa'],[
-      I('sofabed','Шкаф-диван-кровать 140×200','sofabed',.45,3.50,2.10,.90,3.00,90),
-    ])},
-  better:{name:'Улучшенный',color:'#9fb2b6',theme:BASE_THEME,
-    about:'Тот же стиль. Кабинет с уступом расширен до 135 см, плита отодвинута от посудомойки, шкафы над мойкой 35 см.',
-    plus:'Кабинет ≈ 3 м², от стола до стекла 85 см, проход мимо него около 1 м. Появилась столешница 46 см для готовки.',
-    minus:'Стеклянная стена сложнее: две секции и уступ. Ниша над мойкой мельче.',
-    items:()=>derive({...KITCHEN,
-      screen:{name:'Стена кабинета у входа',y:.465,w:.93,door:null},
-      screen2:{x:.665,w:1.33},
-      desk:{y:1.65},chair3:{x:.75,y:1.65},
-      secretaire:{y:.21,rot:180},
-    },[],[
-      I('screen3','Уступ стены кабинета','screen',1.215,.95,.31,.04,3.00),
-      I('screen4','Стена кабинета с раздвижной дверью','screen',1.35,1.70,1.46,.04,3.00,90,0,{door:[-.30,.45]}),
-    ])},
-  bed:{name:'А · Спальня',color:'#e3d6bc',theme:{front:'#cfc3a8',tall:'#a7ae93',base:'#8d9479'},
-    about:'Настоящая кровать 160×200 за стеклянной перегородкой. Работают за столом у окон. Светлая тёплая гамма.',
-    plus:'Постель не нужно раскладывать; у входа шкаф до потолка и секретер.',
-    minus:'Нет отдельного кабинета и дивана; кровать одной стороной у стены, проход рядом 80 см.',
-    items:()=>derive(KITCHEN,['sofa','table','desk','chair3','screen','screen2','secretaire'],[
-      I('secretaire','Секретер с витриной','secretaire',.46,.21,.90,.42,2.00,180),
-      I('closet','Шкаф у входа','wardrobe',.25,1.15,1.30,.50,3.00,90),
-      I('screen','Перегородка спальни','screen',.55,1.88,1.10,.04,3.00),
-      I('bed','Кровать 160×200','bed',.80,2.93,1.60,2.00,.95,180),
-    ])},
-  library:{name:'Б · Библиотека',color:'#53695c',theme:{front:'#2c3e52',tall:'#e6dcc6',base:'#2c3e52'},
-    about:'Открытая комната: стеллажи до потолка, кресло для чтения, шкаф-кровать и обеденный столик. Тёмная гамма.',
-    plus:'Больше всего свободного места днём и много хранения.',
-    minus:'Кровать нужно опускать (галочка «Спальное место разложено»); закрытого кабинета нет.',
-    items:()=>derive({...KITCHEN,chair1:{x:2.0},table:{x:2.0,y:3.35,w:.60,d:.60,h:.75,name:'Обеденный столик'}},
-      ['sofa','desk','chair3','screen','screen2','secretaire'],[
-      I('secretaire','Секретер с витриной','secretaire',.46,.21,.90,.42,2.00,180),
-      I('library','Библиотека до потолка','bookcase',.175,1.38,1.85,.35,3.00,90),
-      I('armchair','Кресло для чтения','armchair',1.00,1.55,.75,.75,.95,90),
-      I('lamp','Торшер','lamp',.65,2.15,.35,.35,1.60),
-      I('murphy','Шкаф-кровать','murphy',.225,3.50,2.10,.45,2.20,90),
-      I('chair4','Обеденный стул','chair',2.02,2.75,.54,.52,.80),
-    ])},
-};
-const defaults = (v='base') => ({variant:v,items:structuredClone(VARIANTS[v].items()),color:VARIANTS[v].color,
+const defaults = () => ({items:structuredClone(DEFAULT_ITEMS),color:'#9fb2b6',
   open:{w1a:1.0,w1b:1.9,w2a:2.9,w2b:3.8,sill:.80,top:2.6,dx0:1.1,dx1:1.98},
   show:{cLabels:true,cDims:true,cSofa:false,cScreen:true,cDoors:true,cLow:false,cEmpty:false,cBoiler:false}});
 
 const valid = d => d && Array.isArray(d.items) && d.open && d.show;
-/* у каждого варианта своё сохранение */
-const slot = v => v==='base'?`${KEY}-sofabed`:`${KEY}-${v}`;
-function loadVariant(v){
-  try{const d = JSON.parse(localStorage.getItem(slot(v))); if(valid(d)) return {...d,variant:v};}catch{}
-  return defaults(v);
-}
-let active='base';
-try{const v=localStorage.getItem(`${KEY}-active`);if(Object.hasOwn(VARIANTS,v))active=v}catch{}
-let S = loadVariant(active);
-const persist = () => {try{localStorage.setItem(slot(S.variant),JSON.stringify(S));localStorage.setItem(`${KEY}-active`,S.variant)}catch{}};
+let S = defaults();
+try{const d = JSON.parse(localStorage.getItem(KEY)); if(valid(d)) S = d;}catch{}
+const persist = () => {try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 
 /* ---------- сцена ---------- */
 const view = $('view');
@@ -328,11 +266,11 @@ const BUILD = {
   wardrobe(g,{w,d,h}){box(g,w,h-.14,d-.02,mat.wood,0,.08,-.01);const mid=h>2.6?h-.70:h-.1;fronts(g,w,d-.02,.1,mid-.1,2,mat.wood2);if(h>2.6)fronts(g,w,d-.02,mid,h-.08-mid,2,mat.wood2);box(g,w+.04,.06,d+.02,mat.dark,0,h-.06,0);box(g,w,.08,d-.04,mat.dark,0,0,-.02)},
   windesk(g,{w,d,h}){
     box(g,w,.045,d,mat.wood2,0,h-.045,0);
-    const px=2.33-2.505; box(g,.44,h-.05,d-.12,mat.wood,px,0,-.02);
+    const px=2.68-2.505; box(g,.44,h-.05,d-.12,mat.wood,px,0,-.02);
     for(let i=0;i<3;i++){box(g,.40,.19,.015,mat.wood2,px,.08+i*.21,d/2-.08);box(g,.09,.015,.02,mat.brass,px,.17+i*.21,d/2-.065)}
     for(const x of[-w/2+.04,w/2-.04])box(g,.05,h-.05,.05,mat.wood,x,0,d/2-.06);
     for(let i=0;i<14;i++)box(g,.025,.004,.09,mat.brass,.52+i*.05,h,-d/2+.08);
-    for(const x of[-1.2,1.0]){cyl(g,.07,.02,mat.black,x,h,-.12);cyl(g,.012,.24,mat.brass,x,h,-.12);const s=new THREE.Mesh(new THREE.SphereGeometry(.09,24,16),mat.lamp);s.position.set(x,h+.32,-.12);g.add(s)}
+    for(const x of[-1.2]){cyl(g,.07,.02,mat.black,x,h,-.12);cyl(g,.012,.24,mat.brass,x,h,-.12);const s=new THREE.Mesh(new THREE.SphereGeometry(.09,24,16),mat.lamp);s.position.set(x,h+.32,-.12);g.add(s)}
   },
   chair(g,{w,d,h}){
     legs(g,w*.88,d*.85,.45,mat.wood,.035);box(g,w*.88,.05,d*.85,mat.linen,0,.43,0);
@@ -347,26 +285,6 @@ const BUILD = {
     for(const s of[-1,1])box(g,.14,.28,d,mat.fabric,s*(w/2-.07),.36,0);
     if(open){box(g,w-.3,.12,d-.22+EXT.sofa,mat.white,0,.36,(.22+EXT.sofa)/2-.02);for(const s of[-1,1])box(g,.55,.1,.35,mat.cream,s*.4,.48,-d/2+.42)}
     else{for(const s of[-1,1])box(g,(w-.3)/2-.01,.13,d-.22,mat.fabric,s*(w-.3)/4,.36,.1);for(const s of[-1,1])box(g,.42,.34,.12,mat.linen,s*.5,.49,-d/2+.27)}
-  },
-  bed(g,{w,d,h}){
-    legs(g,w-.06,d-.06,.12,mat.dark,.07);box(g,w,.2,d,mat.wood,0,.12);
-    box(g,w,h-.12,.07,mat.wood2,0,.12,-d/2+.035);box(g,w-.06,.18,d-.12,mat.white,0,.32,.03);
-    box(g,w-.04,.07,d*.62,mat.fabric,0,.48,d*.18);
-    for(const x of[-w/4,w/4])box(g,w/2-.14,.12,.38,mat.cream,x,.49,-d/2+.32);
-  },
-  murphy(g,{w,d,h}){
-    box(g,w,h,.03,mat.dark,0,0,-d/2+.015);
-    for(const x of[-w/2+.04,w/2-.04])box(g,.08,h,d,mat.sage,x);
-    box(g,w-.16,h-1.15,d,mat.sage,0,1.15);box(g,w,.04,d+.02,mat.wood,0,h-.04);
-    if(S.show.cSofa){
-      const len=d+EXT.murphy-.06;
-      box(g,w-.18,.08,len,mat.wood,0,.24,-d/2+.03+len/2);box(g,w-.22,.16,len-.06,mat.white,0,.32,-d/2+.03+len/2);
-      box(g,w-.22,.06,len*.55,mat.fabric,0,.46,d/2+EXT.murphy-len*.3);box(g,.38,.1,.5,mat.cream,-w/2+.38,.48,.15);
-      for(const x of[-w/2+.15,w/2-.15])box(g,.04,.24,.04,mat.brass,x,0,d/2+EXT.murphy-.08);
-    }else{
-      box(g,w-.17,1.13,.03,mat.sage,0,.02,d/2-.015);
-      for(const x of[-.25,.25])box(g,.18,.022,.025,mat.brass,x,.95,d/2+.012);
-    }
   },
   /* шкаф сзади (CAB), диван перед ним; кровать откидывается из шкафа поверх дивана */
   sofabed(g,{w,d,h}){
@@ -395,12 +313,6 @@ const BUILD = {
       for(const s of[-1,1])box(g,(w-.3)/2-.04,.42,.15,mat.linen,s*(w-.3)/4,.46,face+.08);
     }
   },
-  armchair(g,{w,d,h}){
-    legs(g,w-.08,d-.08,.14,mat.wood,.05);box(g,w,.22,d,mat.linen,0,.14);
-    box(g,w,h-.36,.18,mat.linen,0,.36,-d/2+.09);for(const s of[-1,1])box(g,.13,.26,d-.18,mat.linen,s*(w/2-.065),.36,.09);
-    box(g,w-.28,.12,d-.2,mat.fabric,0,.36,.09);
-  },
-  lamp(g,{w,h}){cyl(g,w*.4,.03,mat.black);cyl(g,.012,h-.28,mat.brass,0,.03);cyl(g,w/2,.26,mat.lamp,0,h-.26,0,w*.32)},
   table(g,{w,h}){cyl(g,w/2,.035,mat.wood,0,h-.035);cyl(g,.035,h-.05,mat.wood2);cyl(g,w*.3,.025,mat.wood)},
   bookcase(g,{w,d,h}){
     for(const x of[-w/2+.015,w/2-.015])box(g,.03,h,d,mat.wood,x);
@@ -475,7 +387,7 @@ function pane(g,x0,x1,y0,y1,d,z=0){
 function door(g,w,d,x,y0,y1){box(g,w-.008,y1-y0-.012,.02,mat.blue,x,y0+.006,d/2-.01)}
 function base(g,w,d,h){box(g,w,.1,d-.08,mat.dark,0,0,-.04);box(g,w,h-.14,d-.05,mat.green,0,.1,-.025);box(g,w,.04,d,mat.stone,0,h-.04)}
 function legs2(g,w,d,z){for(const x of[-w/2+.07,w/2-.07])for(const dz of[-d/2+.06,d/2-.06])box(g,.06,.1,.06,mat.dark,x,0,z+dz)}
-const EXT = {sofa:.50, murphy:1.25, sofabed:.85};   /* на сколько спальное место выдвигается вперёд */
+const EXT = {sofa:.50, sofabed:.85};   /* на сколько спальное место выдвигается вперёд */
 
 /* ---------- зеркальные дверцы ---------- */
 function mirrorDoors(g,doors){
@@ -711,7 +623,7 @@ const VIEWS={
   '3D':[P(-1.8,-3.6,7.2),P(2.3,2.5,.4),42],
   'План':[P(W/2,L/2-.01,14.5),P(W/2,L/2,0),30],
   'От входа':[P(1.55,.15,1.65),P(2.0,3.8,1.1),75],
-  'Левая зона':[P(.98,2.0,2.35),P(.3,.7,.8),80],
+  'Кабинет':[P(.98,2.0,2.35),P(.3,.7,.8),80],
   'Спальное место':[P(2.33,2.55,2.1),P(.35,3.65,.85),78],
   'Кухня':[P(1.55,4.75,2.25),P(3.75,3.05,.95),72],
   'У окон':[P(1.55,2.35,1.85),P(2.45,5.2,.85),74],
@@ -720,9 +632,7 @@ const VIEWS={
 };
 let inside=false;
 function setView(n){
-  /* без закрытого кабинета левую зону удобнее смотреть сверху из комнаты */
-  const open=n==='Левая зона'&&(S.variant==='bed'||S.variant==='library');
-  const [p,t,fov]=open?[P(2.3,3.6,3.6),P(.5,1.6,.4),68]:VIEWS[n];camera.position.copy(p);controls.target.copy(t);camera.fov=fov;
+  const [p,t,fov]=VIEWS[n];camera.position.copy(p);controls.target.copy(t);camera.fov=fov;
   /* на узком экране отъезжаем, чтобы комната помещалась */
   if(camera.aspect<1&&(n==='3D'||n==='План'))camera.position.sub(t).multiplyScalar(1/camera.aspect).add(t);
   camera.updateProjectionMatrix();controls.update();
@@ -736,10 +646,6 @@ for(const n in VIEWS){const b=document.createElement('button');b.textContent=n;b
 function syncUI(){
   for(const k in S.show)$(k).checked=S.show[k];
   mat.wall.color.set(S.color);mat.gkl.color.set(S.color).offsetHSL(0,0,.06);
-  const v=VARIANTS[S.variant];
-  mat.sage.color.set(v.theme.front);mat.blue.color.set(v.theme.tall);mat.green.color.set(v.theme.base);
-  [...$('variants').children].forEach(b=>b.classList.toggle('on',b.dataset.v===S.variant));
-  $('vAbout').textContent=v.about;$('vPlus').textContent=v.plus;$('vMinus').textContent=v.minus;
   [...$('colors').children].forEach(b=>b.classList.toggle('on',b.dataset.c===S.color));
   for(const i of $('openings').querySelectorAll('input'))i.value=Math.round(S.open[i.dataset.k]*100);
 }
@@ -763,21 +669,11 @@ $('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObje
 $('load').onclick=()=>$('file').click();
 $('file').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;const prev=S;
-  try{const d=JSON.parse(await f.text());if(!valid(d))throw 0;S={...d,variant:Object.hasOwn(VARIANTS,d.variant)?d.variant:'base'};all()}catch{S=prev;all();alert('Не удалось прочитать файл варианта')}
+  try{const d=JSON.parse(await f.text());if(!valid(d))throw 0;S=d;all()}catch{S=prev;all();alert('Не удалось прочитать файл варианта')}
   e.target.value='';
 };
-$('reset').onclick=()=>{if(confirm('Вернуть исходную расстановку этого варианта?')){S=defaults(S.variant);all()}};
+$('reset').onclick=()=>{if(confirm('Вернуть исходную расстановку?')){S=defaults();all()}};
 function all(){selected=null;syncUI();buildRoom();buildAll();commit()}
-/* переключение варианта: замеры проёмов и галочки переносятся */
-function switchVariant(v){
-  if(v===S.variant)return;
-  persist();const {open,show}=S;
-  S={...loadVariant(v),open:{...open},show:{...show}};
-  const t=S.items.find(i=>i.type==='windesk');if(t)t.h=open.sill;
-  all();
-  const on=[...$('views').children].find(b=>b.classList.contains('on'));if(on)setView(on.textContent);
-}
-for(const [id,v] of Object.entries(VARIANTS)){const b=document.createElement('button');b.textContent=v.name;b.dataset.v=id;b.onclick=()=>switchVariant(id);$('variants').appendChild(b)}
 
 /* ---------- цикл ---------- */
 function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);labels.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
