@@ -98,7 +98,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {CSS2DRenderer, CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 
-const W = 4.63, L = 5.21, H = 3.0, WALL = 0.25, KEY = 'mamonovo-planner-v10';
+const W = 4.63, L = 5.21, H = 3.0, WALL = 0.25, KEY = 'mamonovo-planner-v11';
 const PX = x => x - W/2, PZ = y => L/2 - y;
 const $ = id => document.getElementById(id);
 
@@ -106,8 +106,8 @@ const $ = id => document.getElementById(id);
 const I = (id,name,type,x,y,w,d,h,rot=0,z=0,extra={}) => ({id,name,type,x,y,w,d,h,rot,z,...extra});
 const DEFAULT_ITEMS = [
   I('rug','Восточный ковёр','rug',1.95,3.35,1.6,2.1,.01,0,0),
-  I('wardrobe','Шкаф у окна','wardrobe',.49,4.91,.98,.60,3.00),
-  I('windesk','Стол-подоконник из дерева','windesk',2.505,4.91,3.05,.60,.80),
+  I('wardrobe','Шкаф у окна (дверцы вбок)','wardrobe',.30,4.90,.62,.60,3.00,90),
+  I('windesk','Рабочий стол у окна','windesk',2.25,4.91,1.20,.60,.80),
   I('chair1','Стул у окна','chair',2.05,4.40,.54,.52,.80,180),
   I('radiator','Чугунный радиатор','radiator',3.35,5.13,.80,.14,.55,0,.10),
   I('sofabed','Шкаф-диван-кровать 140×200','sofabed',.45,3.50,2.10,.90,3.00,90),
@@ -157,6 +157,7 @@ const PARTS = [
 const SWINGS = [
   {name:'входной двери', r:()=>[S.open.dx0,S.open.dx1,0,S.open.dx1-S.open.dx0]},
   {name:'двери санузла', r:()=>[1.74,2.40,.92,1.60]},
+  {name:'дверец шкафа у окна', r:()=>[.60,.92,4.59,L]},
 ];
 const COLORS = {'Серо-голубой':'#9fb2b6','Шалфей':'#a7ae93','Тёплый крем':'#e3d6bc','Терракота':'#b9785c','Бутылочный':'#53695c'};
 const defaults = () => ({items:structuredClone(DEFAULT_ITEMS),color:'#9fb2b6',
@@ -266,11 +267,12 @@ const BUILD = {
   wardrobe(g,{w,d,h}){box(g,w,h-.14,d-.02,mat.wood,0,.08,-.01);const mid=h>2.6?h-.70:h-.1;fronts(g,w,d-.02,.1,mid-.1,2,mat.wood2);if(h>2.6)fronts(g,w,d-.02,mid,h-.08-mid,2,mat.wood2);box(g,w+.04,.06,d+.02,mat.dark,0,h-.06,0);box(g,w,.08,d-.04,mat.dark,0,0,-.02)},
   windesk(g,{w,d,h}){
     box(g,w,.045,d,mat.wood2,0,h-.045,0);
-    const px=2.68-2.505; box(g,.44,h-.05,d-.12,mat.wood,px,0,-.02);
+    /* одно место: тумба справа, ножка слева, лампа у левого края */
+    const px=w/2-.22; box(g,.44,h-.05,d-.12,mat.wood,px,0,-.02);
     for(let i=0;i<3;i++){box(g,.40,.19,.015,mat.wood2,px,.08+i*.21,d/2-.08);box(g,.09,.015,.02,mat.brass,px,.17+i*.21,d/2-.065)}
-    for(const x of[-w/2+.04,w/2-.04])box(g,.05,h-.05,.05,mat.wood,x,0,d/2-.06);
-    for(let i=0;i<14;i++)box(g,.025,.004,.09,mat.brass,.52+i*.05,h,-d/2+.08);
-    for(const x of[-1.2]){cyl(g,.07,.02,mat.black,x,h,-.12);cyl(g,.012,.24,mat.brass,x,h,-.12);const s=new THREE.Mesh(new THREE.SphereGeometry(.09,24,16),mat.lamp);s.position.set(x,h+.32,-.12);g.add(s)}
+    box(g,.05,h-.05,.05,mat.wood,-w/2+.04,0,d/2-.06);
+    const x=-w/2+.15;cyl(g,.07,.02,mat.black,x,h,-.12);cyl(g,.012,.24,mat.brass,x,h,-.12);
+    const s=new THREE.Mesh(new THREE.SphereGeometry(.09,24,16),mat.lamp);s.position.set(x,h+.32,-.12);g.add(s);
   },
   chair(g,{w,d,h}){
     legs(g,w*.88,d*.85,.45,mat.wood,.035);box(g,w*.88,.05,d*.85,mat.linen,0,.43,0);
